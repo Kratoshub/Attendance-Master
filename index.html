@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Master</title>
+  <meta
+    name="description"
+    content="A fast, private, offline-friendly classroom attendance marker stored locally in your browser."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = window.localStorage.getItem("attendance_master_theme_v1");
+        var theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        var fallback =
+          window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        document.documentElement.setAttribute("data-theme", fallback);
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/logo.png" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <button
+          type="button"
+          class="brand-button"
+          id="brand-home-btn"
+          aria-label="Attendance Master — go to start screen"
+        >
+          <img
+            src="./assets/logo.png"
+            alt=""
+            class="brand-logo"
+            width="42"
+            height="42"
+          />
+          <span class="brand-text">
+            <span class="brand-name">Attendance Master</span>
+            <span class="brand-tagline">Quick classroom roll call</span>
+          </span>
+        </button>
+      </div>
+
+      <nav class="header-nav" aria-label="Primary">
+        <button
+          type="button"
+          class="btn btn-ghost theme-toggle-btn"
+          id="theme-toggle-btn"
+          aria-label="Switch to dark mode"
+          title="Switch to dark mode"
+        >
+          <svg class="icon theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="icon theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span class="theme-toggle-label" id="theme-toggle-label">Dark</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="nav-saved-btn">
+          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span>Saved records</span>
+          <span class="badge" id="saved-count-badge" aria-live="polite">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <div
+      class="notice-banner notice-warning"
+      id="storage-warning"
+      role="alert"
+      hidden
+    >
+      <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+      <div class="notice-body">
+        <strong id="storage-warning-title">Browser storage unavailable</strong>
+        <p id="storage-warning-message">
+          Your browser cannot save attendance records in local storage right now. You can still mark and copy attendance in this session, but records will not be saved after you close or reload the page.
+        </p>
+      </div>
+    </div>
+
+    <main id="main-content" class="main-content" tabindex="-1">
+      <!-- START VIEW -->
+      <section id="view-start" class="view" aria-labelledby="start-heading">
+        <div class="card hero-card">
+          <div class="hero-copy">
+            <p class="eyebrow">Private &amp; Local</p>
+            <h1 id="start-heading">Mark attendance in seconds.</h1>
+            <p class="lead">
+              Enter your class details, tap the student numbers who are present, and copy a clean, sorted list ready to paste anywhere.
+            </p>
+          </div>
+
+          <form id="start-form" class="start-form" novalidate>
+            <div class="field-group">
+              <label for="class-name">Class name</label>
+              <input
+                type="text"
+                id="class-name"
+                name="className"
+                maxlength="80"
+                autocomplete="off"
+                placeholder="e.g., Grade 10 – Physics A"
+                aria-describedby="class-name-error"
+                required
+              />
+              <p class="field-error" id="class-name-error" role="alert" hidden></p>
+            </div>
+
+            <div class="field-group">
+              <label for="class-strength">Class strength</label>
+              <input
+                type="number"
+                id="class-strength"
+                name="classStrength"
+                inputmode="numeric"
+                min="1"
+                max="500"
+                step="1"
+                placeholder="e.g., 45"
+                aria-describedby="class-strength-hint class-strength-error"
+                required
+              />
+              <p class="field-hint" id="class-strength-hint">
+                Enter a whole number from 1 to 500 students.
+              </p>
+              <p class="field-error" id="class-strength-error" role="alert" hidden></p>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="start-submit-btn">
+                <span>Start attendance</span>
+                <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <div class="privacy-note" aria-label="Storage and privacy information">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <p>
+              Records are stored only in this browser on this device for 24 hours. They never sync across browsers or devices and may be lost if browser storage is cleared. Expiration is checked when you open or use the site, since a static page cannot run in the background.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MARKING VIEW -->
+      <section id="view-mark" class="view" aria-labelledby="mark-heading" hidden>
+        <div class="card marking-card">
+          <div class="marking-header">
+            <div class="marking-title-block">
+              <p class="eyebrow">Marking attendance</p>
+              <h1 id="mark-heading" class="class-title">Class</h1>
+              <p class="meta-line" id="mark-meta">Student numbers 1 to 1</p>
+            </div>
+
+            <div class="stat-pill" aria-live="polite" aria-atomic="true">
+              <span class="stat-value" id="present-count">0</span>
+              <span class="stat-label">of <span id="total-strength">0</span> present</span>
+            </div>
+          </div>
+
+          <div class="toolbar" role="toolbar" aria-label="Attendance selection actions">
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-secondary" id="select-all-btn">
+                Select all
+              </button>
+              <button type="button" class="btn btn-secondary" id="clear-all-btn">
+                Clear all
+              </button>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-ghost" id="mark-cancel-btn">
+                Change class
+              </button>
+            </div>
+          </div>
+
+          <p class="grid-hint" id="grid-hint">
+            Tap or click a student number to toggle between Present and Absent.
+          </p>
+
+          <div
+            id="student-grid"
+            class="student-grid"
+            role="group"
+            aria-label="Student numbers"
+            aria-describedby="grid-hint"
+          ></div>
+
+          <div class="marking-footer">
+            <p class="footer-status" id="mark-footer-status">
+              <span id="mark-absent-count">0</span> absent
+            </p>
+            <button type="button" class="btn btn-primary btn-lg" id="done-btn">
+              <span>Done</span>
+              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.2 4.2L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUMMARY VIEW -->
+      <section id="view-summary" class="view" aria-labelledby="summary-heading" hidden>
+        <div class="card summary-card">
+          <div class="summary-header">
+            <div>
+              <p class="eyebrow">Attendance summary</p>
+              <h1 id="summary-heading" class="class-title">Class</h1>
+              <p class="meta-line" id="summary-timestamp">Recorded on —</p>
+            </div>
+            <div class="stat-pill stat-pill-accent">
+              <span class="stat-value" id="summary-present-count">0</span>
+              <span class="stat-label">of <span id="summary-total-strength">0</span> present</span>
+            </div>
+          </div>
+
+          <div class="summary-panel">
+            <div class="summary-panel-header">
+              <h2 class="panel-title">Present student numbers</h2>
+              <button
+                type="button"
+                class="btn btn-primary"
+                id="copy-btn"
+              >
+                <svg class="icon" id="copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span id="copy-btn-label">Copy numbers</span>
+              </button>
+            </div>
+
+            <div class="copy-feedback" id="copy-feedback" role="status" aria-live="polite" hidden></div>
+
+            <div class="numbers-output" id="summary-numbers-output" tabindex="0" aria-label="Sorted present student numbers">
+              —
+            </div>
+
+            <div class="empty-present-message" id="zero-present-message" hidden>
+              No students were marked present for this record. Return to editing if you meant to mark students present.
+            </div>
+          </div>
+
+          <p class="expiry-meta" id="summary-expiry-meta">
+            Saved locally in this browser. Expires 24 hours after recording.
+          </p>
+
+          <div class="summary-actions">
+            <button type="button" class="btn btn-secondary" id="edit-current-btn">
+              <svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              <span>Edit attendance</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="new-attendance-btn">
+              <svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>New attendance</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="summary-view-saved-btn">
+              View saved records
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SAVED RECORDS VIEW -->
+      <section id="view-saved" class="view" aria-labelledby="saved-heading" hidden>
+        <div class="card saved-card">
+          <div class="saved-header">
+            <div>
+              <p class="eyebrow">Local history</p>
+              <h1 id="saved-heading">Saved records</h1>
+              <p class="meta-line">
+                Showing unexpired records stored in this browser (last 24 hours).
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary" id="saved-new-btn">
+              New attendance
+            </button>
+          </div>
+
+          <div class="saved-list" id="saved-list"></div>
+
+          <div class="empty-state" id="saved-empty" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </div>
+            <h2>No saved records yet</h2>
+            <p>
+              Completed attendance records stay here for 24 hours from when they were saved.
+            </p>
+            <button type="button" class="btn btn-primary" id="saved-empty-start-btn">
+              Start your first attendance
+            </button>
+          </div>
+
+          <div class="privacy-note saved-privacy-note">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <p>
+              Records are kept only in this browser on this device and are not synced anywhere. Clearing browser data will remove them. Expiration is checked each time you open or view this page; because this is a static website, it cannot run in the background to delete records at the exact 24-hour mark.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Attendance Master &middot; Runs 100% locally in your browser. No data is sent anywhere.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Accessible Confirmation Dialog -->
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog" class="dialog-content">
+      <h2 id="confirm-title">Discard current attendance?</h2>
+      <p id="confirm-message">
+        You have an in-progress attendance selection. Leaving now will discard your unsaved changes.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">
+          Keep marking
+        </button>
+        <button type="button" class="btn btn-danger" id="confirm-accept-btn">
+          Discard changes
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
