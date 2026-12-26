@@ -8,6 +8,7 @@
 
   const state = {
     view: "start", // "start" | "mark" | "summary" | "saved"
+    summaryMode: "present", // "present" | "absent" | "report"
     storageAvailable: true,
     storageIssueMessage: "",
     records: [],
@@ -59,6 +60,8 @@
     summaryPresentCount: document.getElementById("summary-present-count"),
     summaryTotalStrength: document.getElementById("summary-total-strength"),
     copyBtn: document.getElementById("copy-btn"),
+    exportCsvBtn: document.getElementById("export-csv-btn"),
+    modeTabs: document.querySelectorAll("[data-summary-mode]"),
     copyIcon: document.getElementById("copy-icon"),
     copyBtnLabel: document.getElementById("copy-btn-label"),
     copyFeedback: document.getElementById("copy-feedback"),
@@ -647,12 +650,60 @@
 
   // ---------- Summary view & Copy ----------
 
+  function getSortedAbsent(strength, presentSet) {
+    const absent = [];
+    for (let i = 1; i <= strength; i += 1) {
+      if (!presentSet.has(i)) absent.push(i);
+    }
+    return absent;
+  }
+
+  function buildSummaryOutputText() {
+    if (!state.current) return "";
+    const present = getSortedPresent(state.current.present);
+    const absent = getSortedAbsent(state.current.strength, state.current.present);
+    if (state.summaryMode === "absent") {
+      return absent.length ? absent.join(", ") : "None (100% present)";
+    }
+    if (state.summaryMode === "report") {
+      const pct = state.current.strength ? Math.round((present.length / state.current.strength) * 100) : 0;
+      return [
+        `Class: ${state.current.className}`,
+        `Date: ${formatDateTime(state.current.createdAt || Date.now())}`,
+        `Attendance: ${present.length}/${state.current.strength} (${pct}%)`,
+        `Present (${present.length}): ${present.length ? present.join(", ") : "None"}`,
+        `Absent (${absent.length}): ${absent.length ? absent.join(", ") : "None"}`,
+      ].join("\n");
+    }
+    return present.length ? present.join(", ") : "None (0 students marked present)";
+  }
+
+  function exportCurrentCsv() {
+    if (!state.current) return;
+    const rows = ["Roll Number,Status"];
+    for (let i = 1; i <= state.current.strength; i += 1) {
+      rows.push(`${i},${state.current.present.has(i) ? "Present" : "Absent"}`);
+    }
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeName = state.current.className.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "attendance";
+    const dateSlug = new Date(state.current.createdAt || Date.now()).toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `${safeName}_${dateSlug}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("CSV exported");
+  }
+
   function clearCopyFeedback() {
     clearTimeout(state.copyFeedbackTimer);
     els.copyFeedback.hidden = true;
     els.copyFeedback.textContent = "";
     els.copyFeedback.className = "copy-feedback";
-    els.copyBtnLabel.textContent = "Copy numbers";
+    els.copyBtnLabel.textContent = "Copy";
     els.copyIcon.innerHTML =
       '<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />';
   }
@@ -685,15 +736,16 @@
     els.summaryPresentCount.textContent = String(sorted.length);
     els.summaryTotalStrength.textContent = String(state.current.strength);
 
-    if (hasPresent) {
-      els.summaryNumbersOutput.textContent = sorted.join(", ");
-      els.zeroPresentMessage.hidden = true;
-      els.copyBtn.disabled = false;
-    } else {
-      els.summaryNumbersOutput.textContent = "None (0 students marked present)";
-      els.zeroPresentMessage.hidden = false;
-      els.copyBtn.disabled = true;
-    }
+    els.modeTabs.forEach((tab) => {
+      const active = tab.dataset.summaryMode === state.summaryMode;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+
+    const outputText = buildSummaryOutputText();
+    els.summaryNumbersOutput.textContent = outputText;
+    els.zeroPresentMessage.hidden = hasPresent || state.summaryMode !== "present";
+    els.copyBtn.disabled = !hasPresent && state.summaryMode === "present";
 
     if (state.storageAvailable && state.current.expiresAt) {
       els.summaryExpiryMeta.textContent = `Saved locally in this browser. ${formatTimeRemaining(state.current.expiresAt)} (${formatDateTime(state.current.expiresAt)}). Expiry is checked when the site is opened or used.`;
@@ -733,23 +785,25 @@
 
   async function handleCopyNumbers() {
     if (!state.current) return;
-    const sorted = getSortedPresent(state.current.present);
-    if (sorted.length === 0) {
-      showCopyFeedback(false, "There are no present student numbers to copy.");
+    const text = buildSummaryOutputText();
+    if (!text) {
+      showCopyFeedback(false, "Nothing available to copy.");
       return;
     }
 
-    const text = sorted.join(", ");
     const ok = await copyTextToClipboard(text);
     if (ok) {
-      showCopyFeedback(
-        true,
-        `Copied ${sorted.length} present student ${sorted.length === 1 ? "number" : "numbers"} to your clipboard.`
-      );
+      const label =
+        state.summaryMode === "absent"
+          ? "absent roll numbers"
+          : state.summaryMode === "report"
+          ? "formatted attendance report"
+          : "present roll numbers";
+      showCopyFeedback(true, `Copied ${label} to your clipboard.`);
     } else {
       showCopyFeedback(
         false,
-        "Could not copy automatically. Please select the numbers below and copy them manually."
+        "Could not copy automatically. Please select the text below and copy manually."
       );
     }
   }
@@ -924,6 +978,15 @@
     els.doneBtn.addEventListener("click", handleDone);
 
     els.copyBtn.addEventListener("click", handleCopyNumbers);
+    if (els.exportCsvBtn) {
+      els.exportCsvBtn.addEventListener("click", exportCurrentCsv);
+    }
+    els.modeTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.summaryMode = tab.dataset.summaryMode || "present";
+        renderSummaryView();
+      });
+    });
 
     els.editCurrentBtn.addEventListener("click", () => {
       if (!state.current) return;

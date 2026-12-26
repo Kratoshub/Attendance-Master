@@ -271,18 +271,31 @@
 
           <div class="summary-panel">
             <div class="summary-panel-header">
-              <h2 class="panel-title">Present student numbers</h2>
-              <button
-                type="button"
-                class="btn btn-primary"
-                id="copy-btn"
-              >
-                <svg class="icon" id="copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-                <span id="copy-btn-label">Copy numbers</span>
-              </button>
+              <div class="summary-mode-group" role="tablist" aria-label="Attendance output format">
+                <button type="button" class="mode-tab is-active" data-summary-mode="present" role="tab" aria-selected="true">Present</button>
+                <button type="button" class="mode-tab" data-summary-mode="absent" role="tab" aria-selected="false">Absent</button>
+                <button type="button" class="mode-tab" data-summary-mode="report" role="tab" aria-selected="false">Full report</button>
+              </div>
+              <div class="summary-copy-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  id="export-csv-btn"
+                >
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  id="copy-btn"
+                >
+                  <svg class="icon" id="copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  <span id="copy-btn-label">Copy</span>
+                </button>
+              </div>
             </div>
 
             <div class="copy-feedback" id="copy-feedback" role="status" aria-live="polite" hidden></div>
