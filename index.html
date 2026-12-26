@@ -8,6 +8,12 @@
     name="description"
     content="A fast, private, offline-friendly classroom attendance marker stored locally in your browser."
   />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="./styles.css" />
   <script>
     (function () {
@@ -121,7 +127,7 @@
         <div class="card hero-card">
           <div class="hero-copy">
             <p class="eyebrow">Private &amp; Local</p>
-            <h1 id="start-heading">Mark attendance in seconds.</h1>
+            <h1 id="start-heading">Mark attendance <span class="editorial-accent">in seconds.</span></h1>
             <p class="lead">
               Enter your class details, tap the student numbers who are present, and copy a clean, sorted list ready to paste anywhere.
             </p>
@@ -200,6 +206,10 @@
               <span class="stat-value" id="present-count">0</span>
               <span class="stat-label">of <span id="total-strength">0</span> present</span>
             </div>
+          </div>
+
+          <div class="mark-progress-track" aria-hidden="true">
+            <div class="mark-progress-fill" id="mark-progress-fill"></div>
           </div>
 
           <div class="toolbar" role="toolbar" aria-label="Attendance selection actions">
@@ -364,7 +374,7 @@
 
     <footer class="site-footer">
       <p>
-        Attendance Master &middot; Runs 100% locally in your browser. No data is sent anywhere.
+        Attendance Master &middot; Runs 100% locally in your browser &middot; Built by Siva Balaji Pilla
       </p>
     </footer>
   </div>

@@ -47,6 +47,7 @@
     presentCount: document.getElementById("present-count"),
     totalStrength: document.getElementById("total-strength"),
     markAbsentCount: document.getElementById("mark-absent-count"),
+    markProgressFill: document.getElementById("mark-progress-fill"),
     selectAllBtn: document.getElementById("select-all-btn"),
     clearAllBtn: document.getElementById("clear-all-btn"),
     markCancelBtn: document.getElementById("mark-cancel-btn"),
@@ -582,6 +583,10 @@
 
     els.presentCount.textContent = String(presentCount);
     els.markAbsentCount.textContent = String(absentCount);
+    if (els.markProgressFill) {
+      const pct = state.current.strength > 0 ? Math.round((presentCount / state.current.strength) * 100) : 0;
+      els.markProgressFill.style.width = `${pct}%`;
+    }
     els.selectAllBtn.disabled = presentCount === state.current.strength;
     els.clearAllBtn.disabled = presentCount === 0;
   }
